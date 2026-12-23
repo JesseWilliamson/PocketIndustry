@@ -2,7 +2,7 @@
 
 ## Check the archive
 
-Open **Actions → Winter Pass for iPhone**. Check the main branch run, or run it manually on main with the upload checkbox cleared. Look for the line “Verified the iPhone archive and embedded game.” A successful archive verifies compilation, resource packaging and arm64 support. Performance still needs testing on an iPhone.
+Open **Actions → Winter Pass for iPhone**. Check the main branch run, or run it manually on main with the upload checkbox cleared. Look for the line “Verified the iPhone archive and embedded game.” A successful archive verifies compilation, resource packaging and arm64 support. After the unsigned check, the workflow launches the game on an iPhone 16e simulator, checks that the view changes and saves six screenshots under **Artifacts → WinterPass-Simulator** for seven days. The upload job skips the simulator. Performance still needs testing on an iPhone.
 
 The workflow uses a standard GitHub-hosted macOS runner, has a 20-minute job timeout and runs on changes to the game or build files. It never signs a push, a pull request or a fork. GitHub provides standard hosted runners for public repositories at [no charge](https://docs.github.com/en/actions/concepts/billing-and-usage).
 
