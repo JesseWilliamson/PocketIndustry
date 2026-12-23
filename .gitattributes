@@ -4,3 +4,6 @@
 *.png binary
 *.ogg binary
 WinterPass.blend.* binary
+*.webp binary
+*.m4a binary
+*.bin binary

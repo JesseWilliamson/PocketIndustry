@@ -6,7 +6,21 @@ A 14.4-second train ride through a snowy rail cutting. Look out of a carriage wi
 
 <img src="docs/portrait.png" width="280" alt="The green signal outside the carriage, with the mobile controls visible">
 
-## Play
+## Browser
+
+The [Web folder](Web) contains a standalone version of the ride. Serve this folder directly over HTTPS, or run a local preview from the repository root.
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory Web
+```
+
+Open [localhost](http://127.0.0.1:8000/), tap **Start ride**, then drag to look around. Tap to show the controls. **Final bend** jumps to the closing view. On a phone, use the HTTPS site and hold the phone upright for the original framing.
+
+The custom renderer uses WebGPU and WGSL. It draws the track and forest with a depth buffer, adds motion blur and falling snow, then applies refraction to the window. The browser rebuilds the trees, rocks and frost from compact data. WebGL 2 and low-resolution software rendering load only on devices that need them. No build system, Godot runtime or external libraries are required.
+
+All 23 static files total 980,798 bytes. The WebGPU start screen uses about 657 KB of source assets, with another 293 KB for the soundtrack on play. Network transfer varies with compression, browser caching and icon requests. Run `node tools/check-browser.mjs` with Node 24 to verify the geometry, camera tracks, texture generator and package size.
+
+## Godot
 
 Import [Mobile/project.godot](Mobile/project.godot) in Godot 4.8 and press **F5**. Keep the Compatibility renderer. The ride starts automatically and loops. The portrait viewport adapts to the device height and targets 30 fps.
 
