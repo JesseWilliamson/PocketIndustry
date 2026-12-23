@@ -11,6 +11,10 @@ var timer := 4.0
 var hint := 4.0
 var alpha := 1.0
 var baseline := 900.0
+var other:=-1
+var second:=Vector2.ZERO
+var spread:=0.
+var camera_y:=84.
 var gutter := 36.0
 const WHITE := Color("f8fbff")
 const MINT := Color("8ff9d4")
@@ -27,6 +31,9 @@ func _place() -> void:
 	var bottom := 0.0
 	if safe.has_area() and physical.y > 0 and OS.has_feature("ios"):
 		bottom = maxf(0., (physical.y-safe.end.y)*size.y/physical.y)
+	camera_y=69.
+	if safe.has_area() and physical.y>0 and OS.has_feature("ios"):
+		camera_y=maxf(camera_y,safe.position.y*size.y/physical.y+44.)
 	baseline = size.y - maxf(77., bottom+54.)
 
 func _process(dt: float) -> void:
@@ -45,12 +52,17 @@ func _button(i: int) -> Vector2:
 func _hit(p: Vector2) -> int:
 	if alpha < 0.25:
 		return -1
+	if p.distance_to(camera_button())<44.:
+		return 6
 	if absf(p.y-baseline+72.) < 29.:
 		return 5
 	for i in 5:
 		if _button(i).distance_to(p) < 42.:
 			return i
 	return -1
+
+func camera_button()->Vector2:
+	return Vector2(size.x-57.,camera_y)
 
 func play(on: bool) -> void:
 	ride.rolling = on
@@ -72,7 +84,12 @@ func _sync_music() -> void:
 		ride.score.stream_paused = not ride.rolling
 
 func press(p: Vector2, id: int) -> void:
-	if finger != -1:
+	if finger!=-1:
+		if ride.outside and action==-1 and other==-1 and id!=finger:
+			other=id
+			second=p
+			moved=true
+			spread=maxf(previous.distance_to(second),2.)
 		return
 	finger = id
 	origin = p
@@ -86,6 +103,18 @@ func press(p: Vector2, id: int) -> void:
 		_scrub(p)
 
 func motion(p: Vector2, id: int) -> void:
+	if other!=-1:
+		if id==other:
+			second=p
+		elif id==finger:
+			previous=p
+		else:
+			return
+		var separation=maxf(previous.distance_to(second),2.)
+		ride.exterior.zoom(separation/spread)
+		spread=separation
+		timer=0.
+		return
 	if finger != id:
 		return
 	if p.distance_to(origin) > 7.:
@@ -99,6 +128,12 @@ func motion(p: Vector2, id: int) -> void:
 		previous = p
 
 func release(p: Vector2, id: int, cancelled := false) -> void:
+	if other!=-1 and (id==finger or id==other):
+		if id==finger:
+			finger=other
+			previous=second
+		other=-1
+		return
 	if finger != id:
 		return
 	finger = -1
@@ -117,7 +152,9 @@ func release(p: Vector2, id: int, cancelled := false) -> void:
 			0:
 				ride.restart()
 			1:
-				ride.offset = Vector2.ZERO
+				ride.centre()
+			6:
+				ride.toggle_camera()
 			2:
 				play(not ride.rolling)
 			3:
@@ -136,13 +173,16 @@ func release(p: Vector2, id: int, cancelled := false) -> void:
 	ride.compose()
 
 func suspend() -> void:
+	other=-1
 	finger = -1
 	action = -1
 	play(false)
 	hint = 0.
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
+	if event is InputEventMouseButton and event.pressed and ride.outside and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		ride.exterior.zoom(1.11 if event.button_index==MOUSE_BUTTON_WHEEL_UP else .9)
+	elif event is InputEventScreenTouch:
 		if event.pressed:
 			press(event.position,event.index)
 		else:
@@ -167,6 +207,14 @@ func _poly(at: Vector2, points: Array, colour: Color) -> void:
 	draw_colored_polygon(polygon, colour)
 
 func _draw() -> void:
+	var lens:=camera_button()
+	var colour:=MINT if ride.outside else WHITE
+	draw_circle(lens,30.,Color(.018,.037,.051,.71),true,-1,true)
+	var outline:=PackedVector2Array()
+	for point in [Vector2(-15,-9),Vector2(-7,-9),Vector2(-4,-13),Vector2(4,-13),Vector2(7,-9),Vector2(15,-9),Vector2(15,11),Vector2(-15,11),Vector2(-15,-9)]:
+		outline.append(lens+point)
+	draw_polyline(outline,colour,2.4,true)
+	draw_circle(lens,6.3,colour,false,2.4,true)
 	var width := size.x
 	var y := baseline-72.
 	var shadow := Color(.012,.038,.06,.82)
@@ -206,5 +254,5 @@ func _draw() -> void:
 		for k in [-1.,1.]:
 			draw_line(p+Vector2(5,6*k),p+Vector2(17,-6*k),WHITE,2.6,true)
 	if hint > 0. or action == 5:
-		var label := "Drag to look around" if action != 5 else "%.1f s" % ride.clock
+		var label := ("Drag to orbit · Pinch to zoom" if ride.outside else "Drag to look around") if action != 5 else "%.1f s" % ride.clock
 		draw_string(ThemeDB.fallback_font,Vector2(0,y-32),label,HORIZONTAL_ALIGNMENT_CENTER,width,20,WHITE)

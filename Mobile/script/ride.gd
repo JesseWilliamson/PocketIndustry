@@ -22,11 +22,18 @@ var shutter: ShaderMaterial
 var lens: ShaderMaterial
 var snow: ShaderMaterial
 var touch
+var outside := false
+var exterior
 var waiting_for_draw := true
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	setup_optics()
+	if OS.get_environment("PASS_EXTERIOR")=="1":
+		toggle_camera()
+		exterior.orbit.x=float(OS.get_environment("PASS_ANGLE")) if OS.has_environment("PASS_ANGLE") else 28.
+		exterior.orbit.y=float(OS.get_environment("PASS_ELEVATION")) if OS.has_environment("PASS_ELEVATION") else 12.
+		exterior.orbit.z=float(OS.get_environment("PASS_ZOOM")) if OS.has_environment("PASS_ZOOM") else 1.
 	target_dir = OS.get_environment("WINTER_PASS_OUTPUT")
 	if target_dir != "":
 		var frames = OS.get_environment("WINTER_PASS_FRAMES")
@@ -68,6 +75,11 @@ func compose() -> void:
 	var heading = atan((curve(s+0.1)-curve(s-0.1))*5.0)
 	coach.position = Vector3(curve(s), 0.0, -s)
 	coach.rotation.y = -heading
+	if outside:
+		exterior.pose(s,clock)
+		adjust_optics(exterior.heading,0.)
+		return
+	camera.position=Vector3.ZERO
 	camera.rotation_degrees = Vector3(-angle.y+offset.y+0.057*sin(21.3*clock), -angle.x+offset.x+0.041*sin(19.1*clock), -angle.z+0.043*sin(14.9*clock))
 	camera.position.y = 2.69+0.005*sin(35.0*clock)+0.003*sin(15.7*clock)
 	adjust_optics(heading, deg_to_rad(Track.KEYS[i+1].x-Track.KEYS[i].x)*30.0)
@@ -121,6 +133,8 @@ func close_scene() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_C:
+				toggle_camera()
 			KEY_R:
 				restart()
 			KEY_SPACE:
@@ -146,9 +160,33 @@ func _unhandled_input(event: InputEvent) -> void:
 				if sound:
 					score.seek(clock)
 			KEY_HOME:
-				offset = Vector2.ZERO
+				centre()
+
+func centre():
+	offset=Vector2.ZERO
+	if outside:
+		exterior.centre()
+	compose()
+
+func toggle_camera():
+	if not exterior:
+		exterior=preload("res://script/exterior.gd").new()
+		exterior.name="Railway"
+		add_child(exterior)
+		exterior.build(self)
+	outside=not outside
+	exterior.show_train(outside)
+	if touch:
+		touch.timer=3.
+		touch.hint=3.
+	compose()
 
 func look_by(movement: Vector2) -> void:
+	if outside:
+		exterior.orbit.x-=movement.x*.38
+		exterior.orbit.y=clampf(exterior.orbit.y+movement.y*.14,-4.,66.)
+		compose()
+		return
 	var base: float = Track.KEYS[clampi(int(clock*30.0), 0, Track.KEYS.size()-1)].x
 	offset.x = clampf(offset.x+movement.x*0.127, maxf(-82.0, base-168.0), minf(82.0, base-10.6))
 	offset.y = clampf(offset.y+movement.y*0.115, -17.0, 18.0)
@@ -203,8 +241,18 @@ func adjust_optics(heading: float, rate: float) -> void:
 	for mat in [snow, lens]:
 		mat.set_shader_parameter("clock", clock)
 	snow.set_shader_parameter("intensity", snowfall)
-	lens.set_shader_parameter("wetness", droplets)
-	shutter.set_shader_parameter("duration", exposure_seconds)
+	lens.set_shader_parameter("wetness", .0 if outside else droplets)
+	shutter.set_shader_parameter("duration", .0015 if outside else exposure_seconds)
+	shutter.set_shader_parameter("outside",outside)
+	if outside:
+		var engine:Node3D=exterior.train[0]
+		var front=engine.to_local(camera.global_position).z < -5.21
+		var point=engine.to_global(Vector3(0.,3.305,-5.26))
+		var dist=camera.global_position.distance_to(point)
+		shutter.set_shader_parameter("range_to_signal",-1.)
+		shutter.set_shader_parameter("range_to_hut",dist if front and not camera.is_position_behind(point) else -1.)
+		shutter.set_shader_parameter("porch",camera.unproject_position(point)/get_viewport().get_visible_rect().size)
+		return
 	var lamp = Vector3(0.6, 4.28, 0.232)
 	var porch = Vector3(9.39, 3.31, -28.06)
 	var screen = get_viewport().get_visible_rect().size

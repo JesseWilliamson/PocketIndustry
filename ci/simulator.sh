@@ -28,15 +28,30 @@ cmp WinterPass.pck "$app/WinterPass.pck"
 bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
 xcrun simctl bootstatus "$device"
 xcrun simctl install "$device" "$app"
-launch=$(xcrun simctl launch --stdout="$RUNNER_TEMP/winter-out.log" --stderr="$RUNNER_TEMP/winter-errors.log" "$device" "$bundle")
-echo "$launch"
-pid=${launch##* }
-sleep 6
-for shot in 1 2 3 4 5 6; do
-  kill -0 "$pid"
-  xcrun simctl io "$device" screenshot "$RUNNER_TEMP/screen.png"
-  sips -Z 1250 -s format jpeg -s formatOptions 92 "$RUNNER_TEMP/screen.png" --out "$out/view-$shot.jpg" >/dev/null
-  sleep 2
+# Wait for six real frames from the game instead of sampling the static
+# system launch screen while the hosted simulator is warming up.
+container=$(xcrun simctl get_app_container "$device" "$bundle" data)
+mkdir -p "$container/Documents/preview"
+swiftc ../ci/check-frames.swift -o "$RUNNER_TEMP/check-frames"
+export SIMCTL_CHILD_PASS_EXTERIOR=1
+export SIMCTL_CHILD_WINTER_PASS_OUTPUT="$container/Documents/preview"
+export SIMCTL_CHILD_WINTER_PASS_FRAMES=103,162,274,330,394,525
+xcrun simctl launch --stdout="$RUNNER_TEMP/winter-out.log" --stderr="$RUNNER_TEMP/winter-errors.log" "$device" "$bundle"
+for tick in {1..100}; do
+  if [[ -s "$container/Documents/preview/0525.png" ]]; then break; fi
+  if (( tick % 10 == 0 )); then
+    tail -n 15 "$RUNNER_TEMP"/winter-*.log 2>/dev/null || true
+    ls -lh "$container/Documents/preview"
+  fi
+  sleep 4
 done
-kill -0 "$pid"
-swift ../ci/check-frames.swift "$out"/view-*.jpg
+for frame in 0103 0162 0274 0330 0394 0525; do
+  pic="$container/Documents/preview/$frame.png"
+  if [[ ! -s "$pic" ]]; then
+    echo "Missing in-game frame $frame"
+    xcrun simctl io "$device" screenshot --type=jpeg "$out/view-startup.jpg" || true
+    exit 1
+  fi
+  sips -s format jpeg -s formatOptions 94 "$pic" --out "$out/view-$frame.jpg" >/dev/null
+done
+"$RUNNER_TEMP/check-frames" "$out"/view-*.jpg

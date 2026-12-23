@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_disabled;
 uniform sampler2D frame : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D zmap : hint_depth_texture, repeat_disable, filter_nearest;
+uniform bool outside;
 uniform float speed = 8.05;
 uniform float sweep = 0.;
 uniform float duration = .014;
@@ -69,8 +70,8 @@ void fragment(){
  }
  if(range_to_hut>0.){
    float d=length((uv-porch)*aspect);
-   float r=.051/max(range_to_hut,.1);
-   outc+=vec3(1.,.688,.353)*(.58*exp(-d/r)+.128*exp(-d/(.013+r)));
+   float r=(outside?.24:.051)/max(range_to_hut,.1);
+   outc+=vec3(1.,.688,.353)*(.58*exp(-d/r)+.128*exp(-d/(.013+r)))*(outside?1.-smoothstep(0.,.35,range_to_hut-depth):1.);
  }
  // Veiling light at the exit of the bridge.
  float lead=-CAMERA_POSITION_WORLD.z;

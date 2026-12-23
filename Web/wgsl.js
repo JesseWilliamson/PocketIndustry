@@ -1,5 +1,5 @@
 // Real-time rail, weather and lens programs for Winter Pass.
-export const worldVert = `@group(0) @binding(0) var<uniform> U: array<vec4f,134>;
+export const worldVert = `@group(0) @binding(0) var<uniform> U: array<vec4f,240>;
 struct World {
  @builtin(position) pos: vec4f,
  @location(0) world: vec3f,
@@ -7,13 +7,37 @@ struct World {
  @location(2) tint: vec3f,
  @location(3) @interpolate(flat) surface: i32
 }
-@vertex fn main(@location(0) p:vec4f,@location(1) t:vec2f,@location(2) col:vec4f) -> World {
+@vertex fn main(@builtin(instance_index) drawId:u32,@location(0) p:vec4f,@location(1) t:vec2f,@location(2) col:vec4f) -> World {
+ let instance=i32(drawId);
  var id: i32 = i32(floor(p.w*65535.+.5))*3+8;
  var a: vec4f = U[id];
  var b: vec4f = U[id+1];
  var c: vec4f = U[id+2];
  var m: i32 = i32(a.w);
  var w: vec3f = p.xyz*b.xyz+a.xyz;
+ if(U[7].w>.5){
+   if(id==131){
+     let side:f32=w.x-.001175*pow(max(-w.z-42.,0.),2.)+.00036*pow(max(w.z-19.,0.),2.);
+     let channel:f32=1.-smoothstep(.1,.4,abs(side+1.06));
+     let bed:f32=1.-smoothstep(.92,1.53,abs(side+1.84));
+     w.y=mix(w.y,min(w.y,w.y*.19-.04-.043*channel),bed);
+   }
+   if(id==125 && w.x<.001175*pow(max(-w.z-42.,0.),2.)-.00036*pow(max(w.z-19.,0.),2.)){
+     w.y-=3.;
+   }
+   if(instance==1){
+      let bend:f32=.001175*pow(max(-w.z-42.,0.),2.)-.00036*pow(max(w.z-19.,0.),2.);
+      w.x=2.*(bend-1.84)-w.x;
+   }else if(instance>=2 && m>=12){
+      let group:vec4f=U[164+instance*2];
+      let turn:vec4f=U[165+instance*2];
+      let pz:f32=w.y*turn.z+w.z*turn.y;
+      w=group.xyz+vec3f(w.x*group.w-pz*turn.x,w.y*turn.y-w.z*turn.z,w.x*turn.x+pz*group.w);
+      m+=i32(floor(t.x*65535.+.5));
+   }else if(id==119 && w.x<1.1){
+      w.x=1.1+(w.x-1.1)*1.83;
+   }
+ }
  if(m==3 || m==4 || m==5) {
    w=U[4].xyz*w.x+vec3f(0.,w.y,0.)+vec3f(-U[4].z,0.,U[4].x)*w.z+vec3f(U[0].x,0.,U[0].z);
  }
@@ -24,7 +48,7 @@ struct World {
 `;
 
 export const worldFrag = `diagnostic(off, derivative_uniformity);
-@group(0) @binding(0) var<uniform> U: array<vec4f,134>;
+@group(0) @binding(0) var<uniform> U: array<vec4f,240>;
 struct World {
  @builtin(position) pos: vec4f,
  @location(0) world: vec3f,
@@ -121,6 +145,42 @@ fn cloud(d: vec3f) -> vec3f {
     albedo+=vec3f(.183*n.r+.166*n.g+.065*n.b);
     trans*=.78;
  }
+ if(U[7].w>.5){
+   let centre:f32=.001175*pow(max(s-42.,0.),2.)-.00036*pow(max(-s-19.,0.),2.)-1.84;
+   let lateral:f32=abs(world.x-centre);
+   let ahead:f32=s-U[0].w;
+   let runs:f32=smoothstep(-63.,-60.,ahead)*(1.-smoothstep(5.1,6.65,ahead));
+   if(surface>=12){
+     let patina:vec3f=textureSampleLevel(grain,repeatS,vec2f(world.x+.53*ahead,world.y+.29*ahead)*.48,1.).rgb-vec3f(.5);
+     let raw:vec3f=cross(dpdx(world),dpdy(world));
+     let norm:vec3f=normalize(raw+vec3f(.0000000001));
+     let shine:vec3f=reflect(ray,norm);
+     let edge:f32=pow(1.-clamp(abs(dot(ray,norm)),0.,1.),3.);
+     let gleam:f32=pow(max(0.,dot(shine,vec3f(.34,.914,.218))),10.);
+     trans=exp(-.011*r-.000475*r*r);
+     if(surface==13){
+       albedo+=vec3f(.765,.89,1.)*(.016+.128*gleam+.072*edge);
+     }else if(surface==14){
+       let sky:f32=smoothstep(-.45,.56,shine.y+.42*patina.r);
+       albedo=mix(albedo,vec3f(.69,.75,.815),.038+.25*sky+.2*edge);
+     }else if(surface==16){
+       albedo*=1.17;trans=sqrt(trans);
+     }
+     albedo+=vec3f(.034*patina.r+.033*patina.g+.018*patina.b);
+   }else{
+     if(surface==11){
+       let grit:vec3f=textureSampleLevel(grain,repeatS,vec2f(world.x,world.z)*.191,1.).rgb-vec3f(.5);
+       albedo+=vec3f(.058*grit.r+.043*grit.g+.016*grit.b);
+     }
+     if(world.y<.58){
+       let penumbra:f32=1.-smoothstep(.78,2.62,lateral);
+       let core:f32=1.-smoothstep(.93,1.45,lateral);
+       albedo*=1.-runs*(.39*penumbra+.34*core);
+     }
+     if((surface==8 || surface==9 || surface==10) && r<4.25){discard;}
+     if((surface==0 || surface==7) && world.y>.4 && r<2.){discard;}
+   }
+ }
  if(surface!=3 && surface!=4 && surface!=5){
     var dark: f32 = smoothstep(-46.1,-41.7,s)*(1.-smoothstep(-37.4,-33.7,s))*(1.-smoothstep(2.4,5.4,world.y));
     albedo*=1.-.66*dark;
@@ -153,7 +213,7 @@ export const screenVert = `@vertex fn main(@builtin(vertex_index) i:u32)->@built
 }
 `;
 
-export const expose = `@group(0) @binding(0) var<uniform> U: array<vec4f,134>;
+export const expose = `@group(0) @binding(0) var<uniform> U: array<vec4f,240>;
 @group(0) @binding(1) var depthMap:texture_depth_2d;
 fn zOf(p:vec2f)->f32 {
  let c=vec2i(clamp(vec2f(p.x,1.-p.y)*U[7].xy,vec2f(0.),U[7].xy-vec2f(1.)));
@@ -177,6 +237,7 @@ fn sampleRGB(t:vec2f)->vec3f { return textureSampleLevel(frame,filtered,vec2f(t.
  var center: vec3f = sampleRGB(uv);
  if(z>1000.){ center=cloud(normalize(relative)); }
  var oncoach: f32 = 1.-smoothstep(-.19,-.04,dot(relative,U[4].xyz));
+ if(U[7].w>.5){oncoach=0.;}
  var depth: f32 = length(view);
  var delta: vec3f = vec3f(-U[4].z,0.,U[4].x)*(1.-oncoach)*8.05;
  var vel: vec3f = vec3f(dot(delta,U[1].xyz),dot(delta,U[2].xyz),-dot(delta,U[3].xyz));
@@ -215,6 +276,16 @@ fn sampleRGB(t:vec2f)->vec3f { return textureSampleLevel(frame,filtered,vec2f(t.
    outc*=1.-.045*max(ao-1.5,0.);
  }
  var aspect: vec2f = vec2f(U[7].xy.x/U[7].xy.y,1.);
+ if(U[7].w>.5){
+   for(var i:i32=0;i<3;i++){
+     let light:vec4f=U[232+i];
+     if(light.w>.0001 && zOf(light.xy)>light.z-.47){
+       let d:f32=length((uv-light.xy)*aspect)*light.z/U[2].w;
+       let halo:f32=.27*exp(-d*d/.017)+.187*exp(-d*5.8)+.051*exp(-d*2.4);
+       outc+=vec3f(1.,.728,.388)*light.w*halo;
+     }
+   }
+ }
  if(range_to_signal>.05){
    var radius: f32 = clamp(.065/range_to_signal,.0024,.45);
    var d: f32 = length((uv-U[5].xy)*aspect);
@@ -222,7 +293,7 @@ fn sampleRGB(t:vec2f)->vec3f { return textureSampleLevel(frame,filtered,vec2f(t.
    var scatter: f32 = (.16*exp(-d*d/(radius*radius*1.13))+.447*exp(-d/radius*1.65)+.121*exp(-d/(.014+radius*1.95)));
    outc+=lamp_col*scatter+vec3f(.33,.16,.23)*exp(-2.7*d*d/(radius*radius));
  }
- if(range_to_hut>0.){
+ if(U[7].w<.5 && range_to_hut>0.){
    var d: f32 = length((uv-U[6].xy)*aspect);
    var r: f32 = .051/max(range_to_hut,.1);
    outc+=vec3f(1.,.688,.353)*(.58*exp(-d/r)+.128*exp(-d/(.013+r)));
@@ -235,7 +306,7 @@ fn sampleRGB(t:vec2f)->vec3f { return textureSampleLevel(frame,filtered,vec2f(t.
 }
 `;
 
-export const snowVert = `@group(0) @binding(0) var<uniform> U: array<vec4f,134>;
+export const snowVert = `@group(0) @binding(0) var<uniform> U: array<vec4f,240>;
 struct Particle { @builtin(position) pos:vec4f, @location(0) data:vec4f }
 @vertex fn main(@builtin(vertex_index) vertex:u32,@location(0) randoms:vec4f)->Particle {
  let i=i32(vertex);
@@ -267,11 +338,23 @@ struct Particle { @builtin(position) pos:vec4f, @location(0) data:vec4f }
  var part: vec4f = vec4f(q,opacity,-v.z);
  var pos: vec4f = vec4f(xy*vec2f(U[1].w,U[2].w),.06,-v.z);
  if(opacity<.005){pos=vec4f(3.,3.,3.,1.);}
+ if(U[7].w>.5 && randoms.w<.006){
+   let age:f32=fract(.56*t+seed.x);
+   let ramp:f32=smoothstep(0.,.075,age)*(1.-smoothstep(.44,1.,age));
+   let axis:vec3f=vec3f(-U[4].z,0.,U[4].x);
+   let trail:vec3f=axis*age*(5.+age*5.)+vec3f(age*(.85+sin(phase+age*8.)*1.21),.05+age*(3.4+seed.y),0.);
+   let plume:vec3f=U[6].xyz+trail-U[0].xyz;
+   let cloud:vec3f=vec3f(dot(plume,U[1].xyz),dot(plume,U[2].xyz),dot(plume,U[3].xyz));
+   let span:f32=.28+age*(1.94+seed.z*1.84);
+   let alpha:f32=.046*ramp*smoothstep(.3,2.,cloud.z);
+   part=vec4f(q,-alpha,cloud.z);
+   pos=vec4f((cloud.xy+span*q)*vec2f(U[1].w,U[2].w),.06,cloud.z);
+ }
  return Particle(pos,part);
 }
 `;
 
-export const snowFrag = `@group(0) @binding(0) var<uniform> U: array<vec4f,134>;
+export const snowFrag = `@group(0) @binding(0) var<uniform> U: array<vec4f,240>;
 @group(0) @binding(1) var depthMap:texture_depth_2d;
 fn zOf(p:vec2f)->f32 {
  let c=vec2i(clamp(vec2f(p.x,1.-p.y)*U[7].xy,vec2f(0.),U[7].xy-vec2f(1.)));
@@ -279,11 +362,12 @@ fn zOf(p:vec2f)->f32 {
 }
 @fragment fn main(@builtin(position) p:vec4f,@location(0) drop:vec4f)->@location(0) vec4f {
  if(zOf(vec2f(p.x,U[7].y-p.y)/U[7].xy)<drop.w){discard;}
+ if(drop.z<0.){return vec4f(.818,.844,.874,-drop.z*(1.-smoothstep(.03,.51,length(drop.xy))));}
  return vec4f(.895,.93,.958,drop.z*(1.-smoothstep(.008,.49,length(drop.xy))));
 }
 `;
 
-export const lens = `@group(0) @binding(0) var<uniform> U: array<vec4f,134>;
+export const lens = `@group(0) @binding(0) var<uniform> U: array<vec4f,240>;
 @group(0) @binding(1) var frame:texture_2d<f32>;
 @group(0) @binding(2) var filtered:sampler;
 fn screen(t:vec2f)->vec4f {return textureSampleLevel(frame,filtered,t,0.);}
@@ -313,6 +397,7 @@ fn bead(dist:vec2f,k:f32)->vec4f{
    var p: vec2f = fract(sin(vec2f(f32(i)*28.89+14.,f32(i)*56.92+3.))*vec2f(327.03,84.2));
    shift+=bead((uv-p)*vec2f(66.,115.),.29*smoothstep(3.8,7.7,t));
  }
+ if(U[7].w>.5){shift*=.045;px*=.59;}
  var focal: vec2f = uv+shift.xy*.76;
  var s: f32 = .655+shift.z*5.2*.76;
  var c: vec3f = screen(focal).rgb*.36;

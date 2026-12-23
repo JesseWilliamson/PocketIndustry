@@ -1,3 +1,4 @@
+import {curve} from './track.js';
 // For browsers without any graphics context. Same track, models, textures and controls.
 export function makeCPU(canvas,data,maps,w,h){
   const ctx=canvas.getContext('2d',{alpha:false});
@@ -16,6 +17,16 @@ export function makeCPU(canvas,data,maps,w,h){
     for(let j=a;j<a+m;j++){min=Math.min(min,idx[j]);max=Math.max(max,idx[j]);}
     return [min,max,u[35+id*12]];
   });
+  const terrain={xyz,idx,attrs,bounds};
+  let train;
+  function attach(data){
+    const raw=data.vertex,n=raw.length/8,xyz=new Float32Array(n*3);
+    for(let i=0;i<n;i++){
+      const p=8*i,k=32+12*raw[p+3];
+      for(let j=0;j<3;j++)xyz[3*i+j]=u[k+j]+u[k+4+j]*raw[p+j]/65535;
+    }
+    train={xyz,idx:data.index,attrs:new Uint8Array(raw.buffer),bounds:data.bounds};
+  }
   let screen,rgba,zBuffer,W,H;
   function resize(width,height){
     W=width;H=height;
@@ -38,15 +49,35 @@ export function makeCPU(canvas,data,maps,w,h){
       rgba.fill(pack(104+100*a,112+101*a,120+104*a),j*W,(j+1)*W);
     }
     for(const group of pose.visible){
-      const [i0,amount]=group, [min,max,mat]=bounds[data.mesh.indexOf(group)];
+      const [i0,amount,instance=0,id=data.mesh.indexOf(group)]=group;
+      const {xyz,idx,attrs,bounds}=instance>=2?train:terrain;
+      const [min,max,mat]=bounds[id],m=(164+instance*2)*4;
+      const outside=u[31]>.5;
+      const cutoff=outside&&mat>=8&&mat<=10?3.8:.06;
+      const arch=outside&&id===37;
+      const moving=mat===12;
       const clothing=mat===3||mat===4, coach=clothing||mat===5;
       const sample=clothing||mat===8, white=mat===1;
       const {width:tw,height:th,pixels:img}=maps[clothing?mat-2:mat===8?3:0][0];
       for(let j=min;j<=max;j++){
-        const ax=xyz[j*3],az=xyz[j*3+2];
-        const a=coach?ax*c-az*s:ax-ox,b=xyz[j*3+1]-oy,d=coach?ax*s+az*c:az-oz;
+        let ax=xyz[j*3],ay=xyz[j*3+1],az=xyz[j*3+2];
+        if(outside&&id===41){
+          const side=ax-curve(-az);
+          const channel=Math.min(1,Math.max(0,(.4-Math.abs(side+1.06))/.3));
+          const bed=Math.min(1,Math.max(0,(1.53-Math.abs(side+1.84))/.61));
+          ay+=bed*Math.min(0,-.81*ay-.04-.043*channel);
+        }
+        if(outside&&id===39&&ax<curve(-az)){depth[j]=0;continue;}
+        if(moving){
+          const rz=ay*u[m+6]+az*u[m+5];
+          ay=u[m+1]+ay*u[m+5]-az*u[m+6];
+          az=u[m+2]+ax*u[m+4]+rz*u[m+3];
+          ax=u[m]+ax*u[m+3]-rz*u[m+4];
+        }else if(instance===1)ax=2*(curve(-az)-1.84)-ax;
+        else if(arch&&ax<1.1)ax=1.1+(ax-1.1)*1.83;
+        const a=coach?ax*c-az*s:ax-ox,b=ay-oy,d=coach?ax*s+az*c:az-oz;
         const z=a*fx+b*fy+d*fz;
-        if(z<.06||z>110){depth[j]=0;continue;}
+        if(z<cutoff||z>110){depth[j]=0;continue;}
         depth[j]=1/z;
         x[j]=(.5+.5*(a*rx+b*ry+d*rz)*F/z)*W;
         y[j]=(.5-.5*(a*ux+b*uy+d*uz)*G/z)*H;
@@ -95,7 +126,16 @@ export function makeCPU(canvas,data,maps,w,h){
               }
             }
             const alt=xyz[a*3+1]*p+xyz[b*3+1]*q+xyz[d*3+1]*r;
-            const air=clothing?1:fog[Math.min(8191,dist*68|0)];
+            if(outside&&!moving&&alt<.58&&(white||mat===11||mat===0)){
+              const station=-xyz[a*3+2]*p-xyz[b*3+2]*q-xyz[d*3+2]*r;
+              const ahead=station-u[3];
+              if(ahead>-62&&ahead<6.5){
+                const lateral=Math.abs(xyz[a*3]*p+xyz[b*3]*q+xyz[d*3]*r-curve(station)+1.84);
+                const shade=.3+.7*Math.min(1,Math.max(0,(lateral-.83)/1.53));
+                red*=shade;green*=shade;blue*=shade;
+              }
+            }
+            const air=clothing?1:moving?Math.exp(-.011*dist-.000475*dist*dist):fog[Math.min(8191,dist*68|0)];
             const sky=Math.min(1,Math.max(0,(alt-1)/15))*Math.max(0,(.55-j/H)*1.8);
             let base=104+sky*105;
             if(mat===7){red*=1.12;green*=1.12;blue*=1.12;}
@@ -112,6 +152,16 @@ export function makeCPU(canvas,data,maps,w,h){
       g.addColorStop(0,'#d7fffdec');g.addColorStop(.25,'#2fffc598');g.addColorStop(1,'#14ffb400');
       ctx.fillStyle=g;ctx.fillRect(xx-R,yy-R,2*R,2*R);
     }
+    if(u[31]>.5)for(let p=928;p<=936;p+=4){
+      const xx=u[p]*W,yy=(1-u[p+1])*H,z=u[p+2],gain=u[p+3];
+      if(!gain||xx<0||xx>=W||yy<0||yy>=H||zBuffer[(yy|0)*W+(xx|0)]>1/(z-.49))continue;
+      const R=H*.39*u[11]/z;
+      const g=ctx.createRadialGradient(xx,yy,0,xx,yy,R);
+      g.addColorStop(0,'rgba(255,227,156,'+.68*gain+')');
+      g.addColorStop(.38,'rgba(255,183,97,'+.21*gain+')');
+      g.addColorStop(1,'rgba(255,183,97,0)');
+      ctx.fillStyle=g;ctx.fillRect(xx-R,yy-R,2*R,2*R);
+    }
     ctx.fillStyle='#eff7ff95';
     for(let i=0;i<snow.length;i+=4){
       const a=((snow[i]*29+t*1.33-ox+304.5)%29)-14.5;
@@ -126,5 +176,5 @@ export function makeCPU(canvas,data,maps,w,h){
       ctx.fillRect(X,Y,r,r*1.35);
     }
   }
-  return {render,resize};
+  return {render,resize,attach};
 }

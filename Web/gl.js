@@ -32,11 +32,17 @@ export function makeGL(gl,data,levels,w,h){
   const ubo=buffer(gl.UNIFORM_BUFFER,data.uniforms,gl.DYNAMIC_DRAW);
   gl.bindBufferBase(gl.UNIFORM_BUFFER,0,ubo);
   const bindVAO=()=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);return vao;};
+  function geometry(data){
   const terrain=bindVAO();
   buffer(gl.ARRAY_BUFFER,data.vertex); buffer(gl.ELEMENT_ARRAY_BUFFER,data.index);
   for(const [i,n,type,offset] of [[0,4,gl.UNSIGNED_SHORT,0],[1,2,gl.UNSIGNED_SHORT,8],[2,4,gl.UNSIGNED_BYTE,12]]){
     gl.vertexAttribPointer(i,n,type,true,16,offset);gl.enableVertexAttribArray(i);
   }
+  return terrain;
+  }
+  const terrain=geometry(data),instanceID=gl.getUniformLocation(world,'instance');
+  let stockVAO;
+  function attach(train){stockVAO=geometry(train);gl.bindVertexArray(null);}
   const snow=bindVAO();
   buffer(gl.ARRAY_BUFFER,data.snow);
   gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);gl.vertexAttribDivisor(0,1);gl.enableVertexAttribArray(0);
@@ -77,13 +83,18 @@ export function makeGL(gl,data,levels,w,h){
   gl.clearDepth(0);gl.depthFunc(gl.GREATER);gl.clearColor(.4,.44,.47,1);
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   function render(_,pose){
-    gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferSubData(gl.UNIFORM_BUFFER,0,pose.uniforms,0,32);
+    gl.bindBuffer(gl.UNIFORM_BUFFER,ubo);gl.bufferSubData(gl.UNIFORM_BUFFER,0,pose.uniforms,0,pose.train?pose.uniforms.length:32);
     gl.bindFramebuffer(gl.FRAMEBUFFER,stage);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.useProgram(world);gl.enable(gl.DEPTH_TEST);
     textures.forEach((tex,i)=>bind(i,tex));
     gl.bindVertexArray(terrain);
-    for(const [first,count] of pose.visible)gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,first*4);
+    let stock=false;
+    for(const [first,count,instance=0] of pose.visible){
+      if(instance>=2&&!stock){stock=true;gl.bindVertexArray(stockVAO);}
+      gl.uniform1i(instanceID,instance);
+      gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,first*4);
+    }
     gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null);
     gl.bindFramebuffer(gl.FRAMEBUFFER,glass);gl.useProgram(shutter);
     bind(0,depth);bind(1,raw);gl.drawArrays(gl.TRIANGLES,0,3);
@@ -94,5 +105,5 @@ export function makeGL(gl,data,levels,w,h){
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(lens);
     bind(0,exposed);gl.drawArrays(gl.TRIANGLES,0,3);
   }
-  return {render,resize};
+  return {render,resize,attach};
 }

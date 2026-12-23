@@ -43,12 +43,12 @@ export function unpack(manifest,raw){
     seed=Math.imul(seed,1664525)+1013904223|0;
     snow[i]=(seed>>>0)/4294967296;
   }
-  const uniforms=new Float32Array(134*4);
+  const uniforms=new Float32Array(240*4);
   uniforms.set(bounds,32);
   return {uniforms,mesh,vertex,index,snow,camera};
 }
 
-const curve=s=>.001175*Math.max(0,s-42)**2-.00036*Math.min(0,s+19)**2;
+export const curve=s=>.001175*Math.max(0,s-42)**2-.00036*Math.min(0,s+19)**2;
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 
 export function frame(scene,w,h,t,yaw=0,pitch=0,exposure=.012){

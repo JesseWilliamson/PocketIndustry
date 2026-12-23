@@ -66,8 +66,13 @@ export async function makeGPU(device,format,data,levels,w,h){
   resize(w,h);
   const error=await device.popErrorScope();
   if(error)throw Error(error.message);
+  let trainVB,trainIB;
+  function attach(train){
+    trainVB=buffer(train.vertex,B.VERTEX);
+    trainIB=buffer(train.index,B.INDEX);
+  }
   function render(output,pose){
-    device.queue.writeBuffer(state,0,pose.uniforms.buffer,0,128);
+    device.queue.writeBuffer(state,0,pose.uniforms.buffer,0,pose.train?pose.uniforms.byteLength:128);
     const encoder=device.createCommandEncoder();
     function begin(view,depthStencilAttachment){
       return encoder.beginRenderPass({colorAttachments:[{
@@ -80,7 +85,13 @@ export async function makeGPU(device,format,data,levels,w,h){
     scene.setBindGroup(0,sceneGroup);
     scene.setVertexBuffer(0,vb);
     scene.setIndexBuffer(ib,'uint32');
-    for(const [first,count] of pose.visible)scene.drawIndexed(count,1,first);
+    let stock=false;
+    for(const [first,count,instance=0] of pose.visible){
+      if(instance>=2&&!stock){
+        stock=true;scene.setVertexBuffer(0,trainVB);scene.setIndexBuffer(trainIB,'uint32');
+      }
+      scene.drawIndexed(count,1,first,0,instance);
+    }
     scene.end();
     const optics=begin(exposed.createView());
     optics.setPipeline(shutter); optics.setBindGroup(0,shutterGroup); optics.draw(3);
@@ -92,5 +103,5 @@ export async function makeGPU(device,format,data,levels,w,h){
     lens.end();
     device.queue.submit([encoder.finish()]);
   }
-  return {render,resize};
+  return {render,resize,attach};
 }

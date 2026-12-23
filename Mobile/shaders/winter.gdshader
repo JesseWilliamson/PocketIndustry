@@ -4,9 +4,23 @@ render_mode unshaded, cull_disabled, fog_disabled;
 uniform sampler2D grain: repeat_enable,filter_linear_mipmap;
 uniform sampler2D paint: source_color, repeat_disable,filter_linear_mipmap;
 uniform int surface=0;
+uniform bool outside=false;
+uniform bool old_rail=false;
+uniform bool mirror_bank=false;
+uniform bool viaduct=false;
+uniform float head;
 varying vec3 world;
 varying vec3 tint;
 void vertex(){
+ float route=-VERTEX.z;
+ float bend=.001175*pow(max(route-42.,0.),2.)-.00036*pow(max(-route-19.,0.),2.);
+ if(mirror_bank)VERTEX.x=2.*(bend-1.84)-VERTEX.x;
+ if(viaduct && VERTEX.x<1.1)VERTEX.x=1.1+(VERTEX.x-1.1)*1.83;
+ if(outside && surface==1){
+   float channel=1.-smoothstep(.1,.4,abs(VERTEX.x-bend+1.06));
+   float bed=1.-smoothstep(.92,1.53,abs(VERTEX.x-bend+1.84));
+   VERTEX.y=mix(VERTEX.y,min(VERTEX.y,VERTEX.y*.19-.04-.043*channel),bed);
+ }
  world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  tint=COLOR.rgb;
 }
@@ -84,6 +98,12 @@ void fragment(){
     float dark=smoothstep(-46.1,-41.7,s)*(1.-smoothstep(-37.4,-33.7,s))*(1.-smoothstep(2.4,5.4,world.y));
     albedo*=1.-.66*dark;
     trans=mix(trans,sqrt(trans),dark);
+ }
+ if(outside){
+   float x=.001175*pow(max(s-42.,0.),2.)-.00036*pow(max(-s-19.,0.),2.);
+   if(old_rail && world.x<x) discard;
+   float along=smoothstep(-63.,-60.5,s-head)*(1.-smoothstep(5.1,6.75,s-head));
+   if(world.y<.48)albedo*=1.-along*.71*(1.-smoothstep(.87,2.18,abs(world.x-x+1.84)));
  }
  vec3 fog=cloud(ray);
  if((surface==9 || surface==8) && r>5.){

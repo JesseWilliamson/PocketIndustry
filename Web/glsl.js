@@ -3,7 +3,8 @@ export const worldVert = `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
-layout(std140) uniform State { vec4 U[134]; };
+layout(std140) uniform State { vec4 U[240]; };
+uniform int instance;
 layout(location=0) in vec4 p;
 layout(location=1) in vec2 t;
 layout(location=2) in vec4 col;
@@ -18,6 +19,29 @@ void main() {
  vec4 c=U[id+2];
  int m=int(a.w);
  vec3 w=p.xyz*b.xyz+a.xyz;
+ if(U[7].w>.5){
+   if(id==131){
+     float side=w.x-.001175*pow(max(-w.z-42.,0.),2.)+.00036*pow(max(w.z-19.,0.),2.);
+     float channel=1.-smoothstep(.1,.4,abs(side+1.06));
+     float bed=1.-smoothstep(.92,1.53,abs(side+1.84));
+     w.y=mix(w.y,min(w.y,w.y*.19-.04-.043*channel),bed);
+   }
+   if(id==125 && w.x<.001175*pow(max(-w.z-42.,0.),2.)-.00036*pow(max(w.z-19.,0.),2.)){
+     w.y-=3.;
+   }
+   if(instance==1){
+      float bend=.001175*pow(max(-w.z-42.,0.),2.)-.00036*pow(max(w.z-19.,0.),2.);
+      w.x=2.*(bend-1.84)-w.x;
+   }else if(instance>=2 && m>=12){
+      vec4 group=U[164+instance*2];
+      vec4 turn=U[165+instance*2];
+      float pz=w.y*turn.z+w.z*turn.y;
+      w=group.xyz+vec3(w.x*group.w-pz*turn.x,w.y*turn.y-w.z*turn.z,w.x*turn.x+pz*group.w);
+      m+=int(floor(t.x*65535.+.5));
+   }else if(id==119 && w.x<1.1){
+      w.x=1.1+(w.x-1.1)*1.83;
+   }
+ }
  if(m==3 || m==4 || m==5) {
    w=U[4].xyz*w.x+vec3(0.,w.y,0.)+vec3(-U[4].z,0.,U[4].x)*w.z+vec3(U[0].x,0.,U[0].z);
  }
@@ -35,7 +59,7 @@ export const worldFrag = `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
-layout(std140) uniform State { vec4 U[134]; };
+layout(std140) uniform State { vec4 U[240]; };
 uniform sampler2D front;
 uniform sampler2D rear;
 uniform sampler2D leaves;
@@ -124,6 +148,42 @@ void main(){
     albedo+=.183*n.r+.166*n.g+.065*n.b;
     trans*=.78;
  }
+ if(U[7].w>.5){
+   float centre=.001175*pow(max(s-42.,0.),2.)-.00036*pow(max(-s-19.,0.),2.)-1.84;
+   float lateral=abs(world.x-centre);
+   float ahead=s-U[0].w;
+   float runs=smoothstep(-63.,-60.,ahead)*(1.-smoothstep(5.1,6.65,ahead));
+   if(surface>=12){
+     vec3 patina=textureLod(grain,vec2(world.x+.53*ahead,world.y+.29*ahead)*.48,1.).rgb-vec3(.5);
+     vec3 raw=cross(dFdx(world),dFdy(world));
+     vec3 norm=normalize(raw+vec3(.0000000001));
+     vec3 shine=reflect(ray,norm);
+     float edge=pow(1.-clamp(abs(dot(ray,norm)),0.,1.),3.);
+     float gleam=pow(max(0.,dot(shine,vec3(.34,.914,.218))),10.);
+     trans=exp(-.011*r-.000475*r*r);
+     if(surface==13){
+       albedo+=vec3(.765,.89,1.)*(.016+.128*gleam+.072*edge);
+     }else if(surface==14){
+       float sky=smoothstep(-.45,.56,shine.y+.42*patina.r);
+       albedo=mix(albedo,vec3(.69,.75,.815),.038+.25*sky+.2*edge);
+     }else if(surface==16){
+       albedo*=1.17;trans=sqrt(trans);
+     }
+     albedo+=vec3(.034*patina.r+.033*patina.g+.018*patina.b);
+   }else{
+     if(surface==11){
+       vec3 grit=textureLod(grain,vec2(world.x,world.z)*.191,1.).rgb-vec3(.5);
+       albedo+=vec3(.058*grit.r+.043*grit.g+.016*grit.b);
+     }
+     if(world.y<.58){
+       float penumbra=1.-smoothstep(.78,2.62,lateral);
+       float core=1.-smoothstep(.93,1.45,lateral);
+       albedo*=1.-runs*(.39*penumbra+.34*core);
+     }
+     if((surface==8 || surface==9 || surface==10) && r<4.25){discard;}
+     if((surface==0 || surface==7) && world.y>.4 && r<2.){discard;}
+   }
+ }
  if(surface!=3 && surface!=4 && surface!=5){
     float dark=smoothstep(-46.1,-41.7,s)*(1.-smoothstep(-37.4,-33.7,s))*(1.-smoothstep(2.4,5.4,world.y));
     albedo*=1.-.66*dark;
@@ -161,7 +221,7 @@ export const expose = `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
-layout(std140) uniform State { vec4 U[134]; };
+layout(std140) uniform State { vec4 U[240]; };
 uniform sampler2D depthMap;
 uniform sampler2D frame;
 out vec4 pixel;
@@ -183,6 +243,7 @@ void main(){
  vec3 center=sampleRGB(uv);
  if(z>1000.){ center=cloud(normalize(relative)); }
  float oncoach=1.-smoothstep(-.19,-.04,dot(relative,U[4].xyz));
+ if(U[7].w>.5){oncoach=0.;}
  float depth=length(view);
  vec3 delta=vec3(-U[4].z,0.,U[4].x)*(1.-oncoach)*8.05;
  vec3 vel=vec3(dot(delta,U[1].xyz),dot(delta,U[2].xyz),-dot(delta,U[3].xyz));
@@ -221,6 +282,16 @@ void main(){
    outc*=1.-.045*max(ao-1.5,0.);
  }
  vec2 aspect=vec2(U[7].xy.x/U[7].xy.y,1.);
+ if(U[7].w>.5){
+   for(int i=0;i<3;i++){
+     vec4 light=U[232+i];
+     if(light.w>.0001 && zOf(light.xy)>light.z-.47){
+       float d=length((uv-light.xy)*aspect)*light.z/U[2].w;
+       float halo=.27*exp(-d*d/.017)+.187*exp(-d*5.8)+.051*exp(-d*2.4);
+       outc+=vec3(1.,.728,.388)*light.w*halo;
+     }
+   }
+ }
  if(range_to_signal>.05){
    float radius=clamp(.065/range_to_signal,.0024,.45);
    float d=length((uv-U[5].xy)*aspect);
@@ -228,7 +299,7 @@ void main(){
    float scatter=(.16*exp(-d*d/(radius*radius*1.13))+.447*exp(-d/radius*1.65)+.121*exp(-d/(.014+radius*1.95)));
    outc+=lamp_col*scatter+vec3(.33,.16,.23)*exp(-2.7*d*d/(radius*radius));
  }
- if(range_to_hut>0.){
+ if(U[7].w<.5 && range_to_hut>0.){
    float d=length((uv-U[6].xy)*aspect);
    float r=.051/max(range_to_hut,.1);
    outc+=vec3(1.,.688,.353)*(.58*exp(-d/r)+.128*exp(-d/(.013+r)));
@@ -245,7 +316,7 @@ export const snowVert = `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
-layout(std140) uniform State { vec4 U[134]; };
+layout(std140) uniform State { vec4 U[240]; };
 layout(location=0) in vec4 randoms;
 out vec4 drop;
 void main(){
@@ -278,6 +349,18 @@ void main(){
  vec4 part=vec4(q,opacity,-v.z);
  vec4 pos=vec4(xy*vec2(U[1].w,U[2].w),.06,-v.z);
  if(opacity<.005){pos=vec4(3.,3.,3.,1.);}
+ if(U[7].w>.5 && randoms.w<.006){
+   float age=fract(.56*t+seed.x);
+   float ramp=smoothstep(0.,.075,age)*(1.-smoothstep(.44,1.,age));
+   vec3 axis=vec3(-U[4].z,0.,U[4].x);
+   vec3 trail=axis*age*(5.+age*5.)+vec3(age*(.85+sin(phase+age*8.)*1.21),.05+age*(3.4+seed.y),0.);
+   vec3 plume=U[6].xyz+trail-U[0].xyz;
+   vec3 cloud=vec3(dot(plume,U[1].xyz),dot(plume,U[2].xyz),dot(plume,U[3].xyz));
+   float span=.28+age*(1.94+seed.z*1.84);
+   float alpha=.046*ramp*smoothstep(.3,2.,cloud.z);
+   part=vec4(q,-alpha,cloud.z);
+   pos=vec4((cloud.xy+span*q)*vec2(U[1].w,U[2].w),.06,cloud.z);
+ }
  gl_Position=pos;
  drop=part;
 }
@@ -287,7 +370,7 @@ export const snowFrag = `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
-layout(std140) uniform State { vec4 U[134]; };
+layout(std140) uniform State { vec4 U[240]; };
 uniform sampler2D depthMap;
 in vec4 drop;
 out vec4 pixel;
@@ -296,6 +379,7 @@ float zOf(vec2 p) {
 }
 void main(){
  if(zOf(gl_FragCoord.xy/U[7].xy)<drop.w){discard;}
+ if(drop.z<0.){pixel=vec4(.818,.844,.874,-drop.z*(1.-smoothstep(.03,.51,length(drop.xy))));return;}
  pixel=vec4(.895,.93,.958,drop.z*(1.-smoothstep(.008,.49,length(drop.xy))));
 }
 `;
@@ -304,7 +388,7 @@ export const lens = `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
-layout(std140) uniform State { vec4 U[134]; };
+layout(std140) uniform State { vec4 U[240]; };
 uniform sampler2D frame;
 out vec4 pixel;
 vec4 screen(vec2 t){return textureLod(frame,vec2(t.x,1.-t.y),0.);}
@@ -334,6 +418,7 @@ void main(){
    vec2 p=fract(sin(vec2(float(i)*28.89+14.,float(i)*56.92+3.))*vec2(327.03,84.2));
    shift+=bead((uv-p)*vec2(66.,115.),.29*smoothstep(3.8,7.7,t));
  }
+ if(U[7].w>.5){shift*=.045;px*=.59;}
  vec2 focal=uv+shift.xy*.76;
  float s=.655+shift.z*5.2*.76;
  vec3 c=screen(focal).rgb*.36;

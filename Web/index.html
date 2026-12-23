@@ -28,6 +28,7 @@
  <symbol id="skip" viewBox="0 0 24 24"><path d="M4 4L16 12 4 20Z" stroke-linejoin="round" fill="currentColor"/><path d="M20 4v16" stroke-width="2.5"/></symbol>
  <symbol id="sound" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2ZM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
  <symbol id="silent" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2Zm14 0 6 6m-6 0 6-6"/></symbol>
+ <symbol id="cameraIcon" viewBox="0 0 24 24"><path d="M8 6l1.5-2h5L16 6h3.5Q22 6 22 8.5v9Q22 20 19.5 20h-15Q2 20 2 17.5v-9Q2 6 4.5 6Z"/><circle cx="12" cy="13" r="4"/></symbol>
  <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
 </svg>
 <main>
@@ -51,7 +52,10 @@
    <button id="mute" title="Mute" aria-label="Mute"><svg><use href="#sound"/></svg></button>
    </div>
  </div>
+ <div id="actions" hidden>
+ <button id="camera" aria-label="Exterior camera" title="Exterior camera (C)" aria-keyshortcuts="C"><svg><use href="#cameraIcon"/></svg><span>Exterior</span></button>
  <button id="fullscreen" aria-label="Toggle full screen" title="Full screen" hidden><svg><use href="#full"/></svg></button>
+ </div>
 </main>
 <audio id="music" src="score.m4a" loop preload="none"></audio>
 </body>
