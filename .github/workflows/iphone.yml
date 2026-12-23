@@ -1,0 +1,47 @@
+name: Winter Pass for iPhone
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Mobile/**'
+      - 'Native/**'
+      - 'ci/**'
+      - '.github/workflows/iphone.yml'
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Sign and upload to internal TestFlight"
+        type: boolean
+        default: false
+        required: false
+
+permissions:
+  contents: read
+concurrency:
+  group: winter-pass-iphone
+  cancel-in-progress: false
+
+jobs:
+  iphone:
+    name: Check scene and archive on macOS
+    if: github.ref == 'refs/heads/main' && github.event.repository.fork == false
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Import scene, test touch input and archive for iPhone
+        run: bash ci/macos.sh
+      - name: Sign with Apple and upload to internal TestFlight
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.upload &&
+          github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+        shell: bash
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: bash Native/internal.sh "$RUNNER_TEMP/build"
