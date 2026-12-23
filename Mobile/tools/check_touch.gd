@@ -71,7 +71,7 @@ func simulate():
 	check(ride.outside and ride.exterior.visible and not ride.rolling and ride.clock==elapsed,"switch to exterior during pause")
 	check(ride.exterior.train.size()==5 and ride.exterior.wheels.size()==21 and not ride.get_node("Carriage/Rake").visible,"tank engine and four saloons")
 	drag(Vector2(256,300),Vector2(128,343))
-	check(ride.exterior.orbit.x>60.,"orbit drag")
+	check(ride.exterior.orbit.x<0.,"orbit drag")
 	fire(Vector2(128,303),true,0)
 	fire(Vector2(240,304),true,1)
 	ui.motion(Vector2(342,304),1)

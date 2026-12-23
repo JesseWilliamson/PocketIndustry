@@ -8,6 +8,9 @@ Open `project.godot` in Godot 4.8, wait for texture import and press **F5**. Tap
 
 | Input | Action |
 | --- | --- |
+| Camera icon or C | Switch between the original window and the exterior camera |
+| Drag outside | Orbit the locomotive |
+| Pinch or scroll outside | Zoom |
 | End | Jump to the final forward view |
 | Space | Pause or resume |
 | Left / Right | Seek by half a second |
@@ -24,9 +27,23 @@ The root node exposes snowfall, droplets, exposure duration, looping and sound. 
 
 The shot travels through a modelled rail cutting. The bridge, rails, sleepers, waiting room, platform, signal heads, poles, forest, slope and exposed granite are separate assemblies. The track bed uses displaced geometry plus a shader for exposed gravel and snow. The fir boughs use crossed textured strips. The weather volume moves in world space. Depth determines the blur of passing scenery. The final canvas pass adds refractive drops.
 
-The near sides of the train use two cropped textures from the supplied footage mapped onto shaped meshes. The scene is intended for the window camera. The unseen interiors and reverse sides of those meshes are incomplete. The soundtrack is taken from the same upload. The video file and its floating label are absent from the project. The track, trees, snow, camera path and weather are reconstructed, with some visible differences from the reference.
+In the window view, the near sides of the train use two cropped textures from the supplied footage mapped onto shaped meshes. The scene is intended for the window camera. The exterior camera hides these close-ups and uses the complete train in [No427.blend](../models/No427.blend). The locomotive and coaches have full exteriors and moving running gear. Interiors are not modelled for exploration. The soundtrack is taken from the same upload. The video file and its floating label are absent from the project. The track, trees, snow, camera path and weather are reconstructed, with some visible differences from the reference.
 
-## Edit in Blender
+## Edit the train
+
+Open [No427.blend](../models/No427.blend) in Blender 4.3.2. Scrub frames 1–432 to see the locomotive, the four coaches, the wheels and rods. Switch to Material Preview for the bodywork. The ten shared meshes include the extension to the snow and track. The scenery, steam and weather render in the game engines.
+
+To update the models, keep the object-local origins, prototype names, five material slots and the point colour attribute named `Pigment`. The wheel and rod animation in each engine is procedural. Export from the repository root with the Godot editor closed.
+
+```sh
+blender -b models/No427.blend --python-exit-code 1 -P models/export_train.py -- /tmp/winter-train.json.gz
+python3 models/pack_train.py /tmp/winter-train.json.gz Web/train.bin
+godot --headless --path Mobile --script tools/import_stock.gd -- /tmp/winter-train.json.gz
+godot --headless --path Mobile --script tools/check_touch.gd
+node tools/check-browser.mjs
+```
+
+## Edit the landscape in Blender
 
 From the repository root run `python3 models/assemble.py` and open the resulting `WinterPass.blend` in Blender. Its three painted texture atlases are packed. Use the active camera and Material Preview to inspect the meshes. Frame 172 is the green signal. The camera path and train movement are keyed at 30 fps. Blender shows the geometry and base pigments. The final sky, fog, moving snow, motion blur, lens, light bloom and audio run in Godot.
 
@@ -47,7 +64,7 @@ Omit the final object name from the Blender command to export all 42 assemblies.
 
 ### Capture
 
-For a deterministic PNG sequence on a desktop with a graphics display, set `WINTER_PASS_OUTPUT` to an existing absolute directory. Optionally set `WINTER_PASS_FRAMES` to a range or comma-separated list of shot numbers. Numbering starts at 103 to match the source timeline and ends at 534. The final tracked pose holds briefly while the snow continues.
+Set `PASS_EXTERIOR=1` to capture the train from outside. Optional `PASS_ANGLE` and `PASS_ELEVATION` use degrees, and `PASS_ZOOM` defaults to 1. For a deterministic PNG sequence on a desktop with a graphics display, set `WINTER_PASS_OUTPUT` to an existing absolute directory. Optionally set `WINTER_PASS_FRAMES` to a range or comma-separated list of shot numbers. Numbering starts at 103 to match the source timeline and ends at 534. The final tracked pose holds briefly while the snow continues.
 
 ```sh
 mkdir -p ../frames

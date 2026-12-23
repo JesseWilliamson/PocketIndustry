@@ -4,7 +4,13 @@
 
 A 14.4-second train ride through a snowy rail cutting. Look out of a carriage window as the train passes under a stone viaduct, crosses a signal and leaves the station. The scene runs in real time with a tracked camera, falling snow, refractive drops on the glass and depth-based motion blur.
 
-<img src="docs/portrait.png" width="280" alt="The green signal outside the carriage, with the mobile controls visible">
+![No. 427 passing under the stone viaduct](docs/exterior.jpg)
+
+## Switch cameras
+
+Tap **Exterior** in the browser, the camera icon on iPhone, or **C** on a keyboard. Drag to orbit the engine, pinch or scroll to zoom, and tap the crosshair to reset the camera. Switch back at any time to resume the original view from the window. Pause and scrub to inspect the wheels and rods.
+
+The [Blender train](models/No427.blend) has a fictional 2-6-2 tank locomotive and four burgundy saloons. Each vehicle follows the rail curve independently. The wheelsets turn with distance, with the two cranks a quarter turn apart. The connecting rods stay on the piston guides during play, seeking and looping.
 
 ## Browser
 
@@ -18,7 +24,7 @@ Open [localhost](http://127.0.0.1:8000/), tap **Start ride**, then drag to look 
 
 The custom renderer uses WebGPU and WGSL. It draws the track and forest with a depth buffer, adds motion blur and falling snow, then applies refraction to the window. The browser rebuilds the trees, rocks and frost from compact data. WebGL 2 and low-resolution software rendering load only on devices that need them. No build system, Godot runtime or external libraries are required.
 
-All 23 static files total 980,798 bytes. The WebGPU start screen uses about 657 KB of source assets, with another 293 KB for the soundtrack on play. Network transfer varies with compression, browser caching and icon requests. Run `node tools/check-browser.mjs` with Node 24 to verify the geometry, camera tracks, texture generator and package size.
+The WebGPU start screen uses about 664 KB of assets. The soundtrack adds 293 KB on play. The first switch to the exterior adds 98 KB for the train, track extension and orbit controls. All 25 files including the fallback renderers total 1,092,654 bytes. Network transfer varies with compression, browser caching and icon requests. Run `node tools/check-browser.mjs` with Node 24 to verify the geometry, camera tracks, texture generator and package size.
 
 ## Godot
 
@@ -45,6 +51,8 @@ Select the iPhone and your own signing team in Xcode. If you fork this project, 
 
 ## Edit the scene
 
+Open [No427.blend](models/No427.blend) directly to edit the train. See [the export steps](Mobile/README.md#edit-the-train) to update both versions.
+
 Run `python3 models/assemble.py` once to recreate `WinterPass.blend` from the [model parts](models). The script checks the SHA-256 digest and preserves existing edits. You can skip this for Godot and iPhone builds.
 
 - The Blender file has the 42 full-detail assemblies, packed textures and animated camera. Use Material Preview to inspect the geometry.
@@ -52,4 +60,4 @@ Run `python3 models/assemble.py` once to recreate `WinterPass.blend` from the [m
 - [Native](Native) has the iPhone target, storyboard, icon catalog, export scripts and privacy manifest. Godot libraries and the game pack are restored during the build.
 - [ci](ci) contains the build checks and checksums of the Godot release downloads.
 
-The view is framed for a train window. Carriage interiors and the hidden sides of the nearest coaches are incomplete. Two carriage textures and the short soundtrack are adapted from the supplied reference clip. The full reference video is excluded. Godot and third-party engine notices are in [Native/Notices.txt](Native/Notices.txt).
+The original window view retains its close-up surfaces for framing. The exterior view replaces them with fully modelled vehicles. The interiors are not walkable. Two carriage textures and the short soundtrack are adapted from the supplied reference clip. The full reference video is excluded. Godot and third-party engine notices are in [Native/Notices.txt](Native/Notices.txt).

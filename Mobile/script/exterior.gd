@@ -124,7 +124,7 @@ func centre():
 	orbit=Vector3(28.,12.,1.)
 
 func zoom(factor:float):
-	orbit.z=clampf(orbit.z*factor,.68,2.35)
+	orbit.z=clampf(orbit.z*factor,.56,2.28)
 	ride.compose()
 
 func position_camera():

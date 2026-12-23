@@ -183,8 +183,9 @@ func toggle_camera():
 
 func look_by(movement: Vector2) -> void:
 	if outside:
-		exterior.orbit.x-=movement.x*.38
-		exterior.orbit.y=clampf(exterior.orbit.y+movement.y*.14,-4.,66.)
+		var viewport_size:=get_viewport().get_visible_rect().size
+		exterior.orbit.x=fmod(exterior.orbit.x+235.*movement.x/viewport_size.x,360.)
+		exterior.orbit.y=clampf(exterior.orbit.y+108.*movement.y/viewport_size.y,-4.,71.)
 		compose()
 		return
 	var base: float = Track.KEYS[clampi(int(clock*30.0), 0, Track.KEYS.size()-1)].x

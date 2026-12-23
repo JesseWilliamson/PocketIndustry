@@ -10,7 +10,7 @@ The workflow uses a standard GitHub-hosted macOS runner, has a 20-minute job tim
 
 Use **Actions → iPhone simulator preview → Run workflow** on main. This separate check builds a simulator-only version of Godot from the official 4.8 source. The [prebuilt simulator library](https://github.com/godotengine/godot/issues/126450) is Intel-only. The first run compiles the engine and subsequent runs can reuse the cached library. The device archive and TestFlight always use the original arm64 device template.
 
-The preview launches the game on an iPhone 16e simulator, checks for movement and saves six screenshots under **Artifacts → WinterPass-Simulator** for seven days. The simulator build uses the Compatibility renderer and a subset of the engine modules. It is intended for visual checks, and its performance is not representative of a phone.
+The preview launches the game on an iPhone 16e simulator, checks six deterministic in-game views of the locomotive for movement and saves those frames under **Artifacts → WinterPass-Simulator** for seven days. The simulator build uses the Compatibility renderer and a subset of the engine modules. It is intended for visual checks, and its performance is not representative of a phone.
 
 ## Set up Apple once
 

@@ -46,3 +46,29 @@ assert.ok(grain.every((v, i) => i % 4 !== 3 || v === 255));
 const total = readdirSync(root).reduce((sum, name) => sum + statSync(new URL(name, root)).size, 0);
 console.log(`Verified ${manifest.m / 3} triangles, ${poses} camera samples in three viewports and the frost texture.`);
 console.log(`All static files including audio and compatibility renderers total ${total} bytes.`);
+
+const { stock, orbit, home, unpackTrain } = await import('../Web/orbit.js');
+const railway = gunzipSync(bytes('train.bin'));
+const parts = unpackTrain(railway.buffer.slice(railway.byteOffset, railway.byteOffset + railway.byteLength));
+assert.equal(parts.length, 10);
+for (const part of parts) {
+  assert.ok(part.v.length && part.f.length);
+  assert.equal(part.f.length % 3, 0);
+  assert.ok(part.f.every(index => index < part.v.length / 7));
+}
+const train = stock(parts, data.uniforms);
+for (let i = 0; i < poses; i++) {
+  const { uniforms, visible } = orbit(data, train, 390, 844, i / 30, home());
+  const models = visible.filter(draw => draw[2] >= 2);
+  assert.equal(models.length, 32);
+  assert.equal(models.at(-1)[3], train.draw.Tail[2]);
+  assert.ok(uniforms[930] > 0 && uniforms[931] > 0);
+  assert.ok(uniforms.every(Number.isFinite));
+  for (const side of ['GearR', 'GearL']) {
+    const group = models.find(draw => draw[3] === train.draw[side][2]);
+    const k = 4 * (164 + group[2] * 2);
+    const pistonHeight = uniforms[k + 1] + 2.18 * uniforms[k + 6];
+    assert.ok(Math.abs(.884 - pistonHeight) < 1e-6);
+  }
+}
+console.log('Verified the running gear, vehicle transforms and headlamp data in every pose.');
