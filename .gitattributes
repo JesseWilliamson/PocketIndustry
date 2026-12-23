@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.res binary
+*.blend binary
+*.png binary
+*.ogg binary
+WinterPass.blend.* binary

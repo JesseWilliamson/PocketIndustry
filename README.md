@@ -1,1 +1,41 @@
 # PocketIndustry
+
+## Winter Pass
+
+A 14.4-second train ride through a snowy rail cutting. Look out of a carriage window as the train passes under a stone viaduct, crosses a signal and leaves the station. The scene runs in real time with a tracked camera, falling snow, refractive drops on the glass and depth-based motion blur.
+
+<img src="docs/portrait.png" width="280" alt="The green signal outside the carriage, with the mobile controls visible">
+
+## Play
+
+Import [Mobile/project.godot](Mobile/project.godot) in Godot 4.8 and press **F5**. Keep the Compatibility renderer. The ride starts automatically and loops. The portrait viewport adapts to the device height and targets 30 fps.
+
+Tap the scene to reveal or hide the controls. Drag to look around and scrub the timeline to seek. From left to right the controls restart, centre the camera, pause or play, jump to the final bend and toggle music. Press play to resume after switching apps.
+
+On desktop, drag with the left mouse button. Space pauses the ride. R restarts it, Home centres the view, End jumps to the bend, M toggles music and the arrow keys seek half a second.
+
+## iPhone
+
+The [GitHub workflow](.github/workflows/iphone.yml) runs on a standard macOS runner. Updates to the game or build files on main create an unsigned archive and verify its game pack and device architecture. It tests the source and the exported pack. It does not publish a release or retain an installable file. Only the repository owner can opt into an [internal TestFlight upload](docs/TestFlight.md) from main.
+
+For a local build on a Mac with Xcode, install the matching Godot 4.8 editor and iOS export templates. From this folder run the following.
+
+```sh
+export GODOT=/Applications/Godot.app/Contents/MacOS/Godot
+bash ci/pack.sh
+python3 Native/restore.py "$HOME/Library/Application Support/Godot/export_templates/4.8.stable/ios.zip"
+open Native/WinterPass.xcodeproj
+```
+
+Select the iPhone and your own signing team in Xcode. If you fork this project, register your own bundle ID and update it in both the Xcode target and the Godot export preset. Use the archive script only for an unsigned device build.
+
+## Edit the scene
+
+Run `python3 models/assemble.py` once to recreate `WinterPass.blend` from the [model parts](models). The script checks the SHA-256 digest and preserves existing edits. You can skip this for Godot and iPhone builds.
+
+- The Blender file has the 42 full-detail assemblies, packed textures and animated camera. Use Material Preview to inspect the geometry.
+- [Mobile](Mobile) has the lighter meshes, controls, camera motion and shaders. See the [editing notes](Mobile/README.md) for Blender transfers.
+- [Native](Native) has the iPhone target, storyboard, icon catalog, export scripts and privacy manifest. Godot libraries and the game pack are restored during the build.
+- [ci](ci) contains the build checks and checksums of the Godot release downloads.
+
+The view is framed for a train window. Carriage interiors and the hidden sides of the nearest coaches are incomplete. Two carriage textures and the short soundtrack are adapted from the supplied reference clip. The full reference video is excluded. Godot and third-party engine notices are in [Native/Notices.txt](Native/Notices.txt).

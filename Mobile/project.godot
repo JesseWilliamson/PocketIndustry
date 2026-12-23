@@ -1,0 +1,32 @@
+config_version=5
+
+[application]
+config/name="Winter Pass"
+config/icon="res://assets/signal.png"
+config/version="1.0"
+run/max_fps=30
+boot_splash/bg_color=Color(0.05, 0.08, 0.105, 1)
+boot_splash/show_image=false
+run/main_scene="res://WinterPass.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+
+[display]
+window/handheld/orientation=1
+window/size/viewport_width=512
+window/size/viewport_height=910
+window/size/window_width_override=512
+window/size/window_height_override=1108
+window/stretch/mode="viewport"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=1
+environment/defaults/default_clear_color=Color(0.425, 0.46, 0.5, 1)
+textures/default_filters/anisotropic_filtering_level=2
+textures/vram_compression/import_etc2_astc=true
+
+[input_devices]
+pointing/emulate_mouse_from_touch=false

@@ -1,0 +1,329 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://script/ride.gd" id="1_len8u"]
+[ext_resource type="Shader" path="res://shaders/winter.gdshader" id="2_2q2rv"]
+[ext_resource type="Texture2D" path="res://assets/frost.png" id="3_8ab64"]
+[ext_resource type="Texture2D" path="res://assets/fore.png" id="4_lsb2i"]
+[ext_resource type="ArrayMesh" path="res://meshes/Carriage--Leading_vestibule.res" id="5_qqyhi"]
+[ext_resource type="ArrayMesh" path="res://meshes/Carriage--Rake.res" id="6_xkeua"]
+[ext_resource type="Texture2D" path="res://assets/aft.png" id="7_obb5o"]
+[ext_resource type="ArrayMesh" path="res://meshes/Carriage--Trailing_saloons.res" id="8_4gqo1"]
+[ext_resource type="ArrayMesh" path="res://meshes/Cutting--Granite_and_erratics.res" id="9_imdo7"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Birch_and_bark_00.res" id="10_rd0qu"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Birch_and_bark_01.res" id="11_uxkq1"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Birch_and_bark_02.res" id="12_6eh7b"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Birch_and_bark_03.res" id="13_004cx"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Birch_and_bark_04.res" id="14_2sjea"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Birch_and_bark_05.res" id="15_qp4wf"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Birch_and_bark_06.res" id="16_j4wmo"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Birch_and_bark_07.res" id="17_c7duq"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Bramble_00.res" id="18_f0nxr"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Bramble_01.res" id="19_5oel4"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Bramble_02.res" id="20_s8akx"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Bramble_04.res" id="21_tg5m8"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Bramble_05.res" id="22_coi1l"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Bramble_06.res" id="23_fefvk"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Bramble_07.res" id="24_hlyy4"]
+[ext_resource type="Texture2D" path="res://assets/needles.png" id="25_6f6nt"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Fir_boughs_00.res" id="26_cwvql"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Fir_boughs_01.res" id="27_4dg22"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Fir_boughs_02.res" id="28_2raek"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Fir_boughs_03.res" id="29_w50ck"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Fir_boughs_04.res" id="30_hheql"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Fir_boughs_05.res" id="31_xsmlg"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Fir_boughs_06.res" id="32_y31xx"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Fir_boughs_07.res" id="33_iipyv"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Larch_needles.res" id="34_atj2h"]
+[ext_resource type="ArrayMesh" path="res://meshes/Forest--Larch_trunks.res" id="35_sg1pu"]
+[ext_resource type="ArrayMesh" path="res://meshes/Halt--Platform_drift.res" id="36_sr2cu"]
+[ext_resource type="ArrayMesh" path="res://meshes/Halt--Porch_light.res" id="37_jq1vj"]
+[ext_resource type="ArrayMesh" path="res://meshes/Halt--Stone_platform.res" id="38_a0agm"]
+[ext_resource type="ArrayMesh" path="res://meshes/Halt--Timber_fence.res" id="39_1wcui"]
+[ext_resource type="ArrayMesh" path="res://meshes/Halt--Waiting_room.res" id="40_8h1ew"]
+[ext_resource type="ArrayMesh" path="res://meshes/Lineside--Aspects.res" id="41_cs3jx"]
+[ext_resource type="ArrayMesh" path="res://meshes/Lineside--Semaphore_posts.res" id="42_rjcu5"]
+[ext_resource type="ArrayMesh" path="res://meshes/Lineside--Telegraph.res" id="43_tako4"]
+[ext_resource type="ArrayMesh" path="res://meshes/Viaduct--Barrel_and_wings.res" id="44_ilrw6"]
+[ext_resource type="ArrayMesh" path="res://meshes/Way--Ballast.res" id="45_lmw4u"]
+[ext_resource type="ArrayMesh" path="res://meshes/Way--Rolled_steel.res" id="46_wfgpp"]
+[ext_resource type="ArrayMesh" path="res://meshes/Way--Sleepers_and_chairs.res" id="47_s2v6x"]
+[ext_resource type="ArrayMesh" path="res://meshes/Way--Wind_sculpted_snow.res" id="48_k57ho"]
+[ext_resource type="Shader" path="res://shaders/clouds.gdshader" id="49_rm7lt"]
+[ext_resource type="AudioStream" path="res://assets/score.ogg" id="50_c5s6q"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_y7ewd"]
+render_priority = 0
+shader = ExtResource("2_2q2rv")
+shader_parameter/grain = ExtResource("3_8ab64")
+shader_parameter/paint = ExtResource("4_lsb2i")
+shader_parameter/surface = 3
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_m6asw"]
+render_priority = 0
+shader = ExtResource("2_2q2rv")
+shader_parameter/grain = ExtResource("3_8ab64")
+shader_parameter/surface = 5
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_28qa1"]
+render_priority = 0
+shader = ExtResource("2_2q2rv")
+shader_parameter/grain = ExtResource("3_8ab64")
+shader_parameter/paint = ExtResource("7_obb5o")
+shader_parameter/surface = 4
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_x5t1n"]
+render_priority = 0
+shader = ExtResource("2_2q2rv")
+shader_parameter/grain = ExtResource("3_8ab64")
+shader_parameter/surface = 10
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_y6a0q"]
+render_priority = 0
+shader = ExtResource("2_2q2rv")
+shader_parameter/grain = ExtResource("3_8ab64")
+shader_parameter/surface = 9
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_yyvqw"]
+render_priority = 0
+shader = ExtResource("2_2q2rv")
+shader_parameter/grain = ExtResource("3_8ab64")
+shader_parameter/paint = ExtResource("25_6f6nt")
+shader_parameter/surface = 8
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_50605"]
+render_priority = 0
+shader = ExtResource("2_2q2rv")
+shader_parameter/grain = ExtResource("3_8ab64")
+shader_parameter/surface = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_v0u5t"]
+render_priority = 0
+shader = ExtResource("2_2q2rv")
+shader_parameter/grain = ExtResource("3_8ab64")
+shader_parameter/surface = 7
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ic665"]
+render_priority = 0
+shader = ExtResource("2_2q2rv")
+shader_parameter/grain = ExtResource("3_8ab64")
+shader_parameter/surface = 6
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_s8802"]
+render_priority = 0
+shader = ExtResource("2_2q2rv")
+shader_parameter/grain = ExtResource("3_8ab64")
+shader_parameter/surface = 0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vmx1c"]
+render_priority = 0
+shader = ExtResource("2_2q2rv")
+shader_parameter/grain = ExtResource("3_8ab64")
+shader_parameter/surface = 2
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_x8581"]
+shader = ExtResource("49_rm7lt")
+
+[sub_resource type="Sky" id="Sky_wiv2j"]
+sky_material = SubResource("ShaderMaterial_x8581")
+
+[sub_resource type="Environment" id="Environment_7j2ww"]
+background_mode = 2
+sky = SubResource("Sky_wiv2j")
+
+[node name="WinterPass" type="Node3D" unique_id=1584008965]
+script = ExtResource("1_len8u")
+
+[node name="Carriage" type="Node3D" parent="." unique_id=2023328790]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.87)
+
+[node name="Leading_vestibule" type="MeshInstance3D" parent="Carriage" unique_id=1234599602]
+material_override = SubResource("ShaderMaterial_y7ewd")
+mesh = ExtResource("5_qqyhi")
+
+[node name="Rake" type="MeshInstance3D" parent="Carriage" unique_id=1155393328]
+material_override = SubResource("ShaderMaterial_m6asw")
+mesh = ExtResource("6_xkeua")
+
+[node name="Trailing_saloons" type="MeshInstance3D" parent="Carriage" unique_id=2100415491]
+material_override = SubResource("ShaderMaterial_28qa1")
+mesh = ExtResource("8_4gqo1")
+
+[node name="Window" type="Camera3D" parent="Carriage" unique_id=1171311209]
+transform = Transform3D(0.9711343, 0.023483945, -0.23737463, 0, 0.99514186, 0.09845136, 0.23853347, -0.09560949, 0.9664164, 0, 2.69, 0)
+fov = 90.0
+near = 0.06
+far = 130.0
+
+[node name="Cutting" type="Node3D" parent="." unique_id=229849854]
+
+[node name="Granite_and_erratics" type="MeshInstance3D" parent="Cutting" unique_id=71735677]
+material_override = SubResource("ShaderMaterial_x5t1n")
+mesh = ExtResource("9_imdo7")
+
+[node name="Forest" type="Node3D" parent="." unique_id=1947722786]
+
+[node name="Birch_and_bark_00" type="MeshInstance3D" parent="Forest" unique_id=1939491896]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("10_rd0qu")
+
+[node name="Birch_and_bark_01" type="MeshInstance3D" parent="Forest" unique_id=1539921624]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("11_uxkq1")
+
+[node name="Birch_and_bark_02" type="MeshInstance3D" parent="Forest" unique_id=1622491340]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("12_6eh7b")
+
+[node name="Birch_and_bark_03" type="MeshInstance3D" parent="Forest" unique_id=1378869387]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("13_004cx")
+
+[node name="Birch_and_bark_04" type="MeshInstance3D" parent="Forest" unique_id=2141271948]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("14_2sjea")
+
+[node name="Birch_and_bark_05" type="MeshInstance3D" parent="Forest" unique_id=770143246]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("15_qp4wf")
+
+[node name="Birch_and_bark_06" type="MeshInstance3D" parent="Forest" unique_id=1631668799]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("16_j4wmo")
+
+[node name="Birch_and_bark_07" type="MeshInstance3D" parent="Forest" unique_id=741303206]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("17_c7duq")
+
+[node name="Bramble_00" type="MeshInstance3D" parent="Forest" unique_id=1918407379]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("18_f0nxr")
+
+[node name="Bramble_01" type="MeshInstance3D" parent="Forest" unique_id=1454663724]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("19_5oel4")
+
+[node name="Bramble_02" type="MeshInstance3D" parent="Forest" unique_id=304189854]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("20_s8akx")
+
+[node name="Bramble_04" type="MeshInstance3D" parent="Forest" unique_id=157743463]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("21_tg5m8")
+
+[node name="Bramble_05" type="MeshInstance3D" parent="Forest" unique_id=1341184840]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("22_coi1l")
+
+[node name="Bramble_06" type="MeshInstance3D" parent="Forest" unique_id=1173370755]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("23_fefvk")
+
+[node name="Bramble_07" type="MeshInstance3D" parent="Forest" unique_id=1526302807]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("24_hlyy4")
+
+[node name="Fir_boughs_00" type="MeshInstance3D" parent="Forest" unique_id=1196393511]
+material_override = SubResource("ShaderMaterial_yyvqw")
+mesh = ExtResource("26_cwvql")
+
+[node name="Fir_boughs_01" type="MeshInstance3D" parent="Forest" unique_id=1935367878]
+material_override = SubResource("ShaderMaterial_yyvqw")
+mesh = ExtResource("27_4dg22")
+
+[node name="Fir_boughs_02" type="MeshInstance3D" parent="Forest" unique_id=369406572]
+material_override = SubResource("ShaderMaterial_yyvqw")
+mesh = ExtResource("28_2raek")
+
+[node name="Fir_boughs_03" type="MeshInstance3D" parent="Forest" unique_id=375637817]
+material_override = SubResource("ShaderMaterial_yyvqw")
+mesh = ExtResource("29_w50ck")
+
+[node name="Fir_boughs_04" type="MeshInstance3D" parent="Forest" unique_id=678457581]
+material_override = SubResource("ShaderMaterial_yyvqw")
+mesh = ExtResource("30_hheql")
+
+[node name="Fir_boughs_05" type="MeshInstance3D" parent="Forest" unique_id=676712747]
+material_override = SubResource("ShaderMaterial_yyvqw")
+mesh = ExtResource("31_xsmlg")
+
+[node name="Fir_boughs_06" type="MeshInstance3D" parent="Forest" unique_id=1586694073]
+material_override = SubResource("ShaderMaterial_yyvqw")
+mesh = ExtResource("32_y31xx")
+
+[node name="Fir_boughs_07" type="MeshInstance3D" parent="Forest" unique_id=1287862562]
+material_override = SubResource("ShaderMaterial_yyvqw")
+mesh = ExtResource("33_iipyv")
+
+[node name="Larch_needles" type="MeshInstance3D" parent="Forest" unique_id=1556370719]
+material_override = SubResource("ShaderMaterial_yyvqw")
+mesh = ExtResource("34_atj2h")
+
+[node name="Larch_trunks" type="MeshInstance3D" parent="Forest" unique_id=1346455749]
+material_override = SubResource("ShaderMaterial_y6a0q")
+mesh = ExtResource("35_sg1pu")
+
+[node name="Halt" type="Node3D" parent="." unique_id=1468220673]
+
+[node name="Platform_drift" type="MeshInstance3D" parent="Halt" unique_id=372708894]
+material_override = SubResource("ShaderMaterial_50605")
+mesh = ExtResource("36_sr2cu")
+
+[node name="Porch_light" type="MeshInstance3D" parent="Halt" unique_id=482185696]
+material_override = SubResource("ShaderMaterial_v0u5t")
+mesh = ExtResource("37_jq1vj")
+
+[node name="Stone_platform" type="MeshInstance3D" parent="Halt" unique_id=641737108]
+material_override = SubResource("ShaderMaterial_ic665")
+mesh = ExtResource("38_a0agm")
+
+[node name="Timber_fence" type="MeshInstance3D" parent="Halt" unique_id=240159853]
+material_override = SubResource("ShaderMaterial_s8802")
+mesh = ExtResource("39_1wcui")
+
+[node name="Waiting_room" type="MeshInstance3D" parent="Halt" unique_id=723905325]
+material_override = SubResource("ShaderMaterial_ic665")
+mesh = ExtResource("40_8h1ew")
+
+[node name="Lineside" type="Node3D" parent="." unique_id=1512621130]
+
+[node name="Aspects" type="MeshInstance3D" parent="Lineside" unique_id=1783127608]
+material_override = SubResource("ShaderMaterial_v0u5t")
+mesh = ExtResource("41_cs3jx")
+
+[node name="Semaphore_posts" type="MeshInstance3D" parent="Lineside" unique_id=1987018462]
+material_override = SubResource("ShaderMaterial_s8802")
+mesh = ExtResource("42_rjcu5")
+
+[node name="Telegraph" type="MeshInstance3D" parent="Lineside" unique_id=1221120576]
+material_override = SubResource("ShaderMaterial_s8802")
+mesh = ExtResource("43_tako4")
+
+[node name="Viaduct" type="Node3D" parent="." unique_id=2134954199]
+
+[node name="Barrel_and_wings" type="MeshInstance3D" parent="Viaduct" unique_id=1276126717]
+material_override = SubResource("ShaderMaterial_ic665")
+mesh = ExtResource("44_ilrw6")
+
+[node name="Way" type="Node3D" parent="." unique_id=1121303740]
+
+[node name="Ballast" type="MeshInstance3D" parent="Way" unique_id=1931283506]
+material_override = SubResource("ShaderMaterial_vmx1c")
+mesh = ExtResource("45_lmw4u")
+
+[node name="Rolled_steel" type="MeshInstance3D" parent="Way" unique_id=2126994222]
+material_override = SubResource("ShaderMaterial_s8802")
+mesh = ExtResource("46_wfgpp")
+
+[node name="Sleepers_and_chairs" type="MeshInstance3D" parent="Way" unique_id=1688748966]
+material_override = SubResource("ShaderMaterial_s8802")
+mesh = ExtResource("47_s2v6x")
+
+[node name="Wind_sculpted_snow" type="MeshInstance3D" parent="Way" unique_id=455923558]
+material_override = SubResource("ShaderMaterial_50605")
+mesh = ExtResource("48_k57ho")
+
+[node name="Stratus" type="WorldEnvironment" parent="." unique_id=862944470]
+environment = SubResource("Environment_7j2ww")
+
+[node name="Score" type="AudioStreamPlayer" parent="." unique_id=647157316]
+stream = ExtResource("50_c5s6q")
