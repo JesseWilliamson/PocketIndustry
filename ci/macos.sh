@@ -18,4 +18,10 @@ mkdir -p "$template_dir"
 unzip -p "$work/$templates" templates/ios.zip > "$template_dir/ios.zip"
 python3 Native/restore.py "$template_dir/ios.zip"
 GODOT="$work/Godot.app/Contents/MacOS/Godot" bash ci/pack.sh
-bash Native/archive.sh "$RUNNER_TEMP/build"
+if [[ "${1:-device}" == simulator ]]; then
+  lib="$RUNNER_TEMP/engine/libgodot.a"
+  lipo "$lib" -verify_arch arm64
+  cp "$lib" Native/WinterPass.xcframework/ios-arm64_x86_64-simulator/libgodot.a
+else
+  bash Native/archive.sh "$RUNNER_TEMP/build"
+fi

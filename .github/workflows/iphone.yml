@@ -6,7 +6,9 @@ on:
     paths:
       - 'Mobile/**'
       - 'Native/**'
-      - 'ci/**'
+      - 'ci/pack.sh'
+      - 'ci/macos.sh'
+      - 'ci/SHA512SUMS'
       - '.github/workflows/iphone.yml'
   workflow_dispatch:
     inputs:
@@ -45,16 +47,3 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: bash Native/internal.sh "$RUNNER_TEMP/build"
-      - name: Launch on an iPhone simulator and check for motion
-        id: preview
-        if: github.event_name == 'push' || !inputs.upload
-        timeout-minutes: 8
-        run: bash ci/simulator.sh
-      - name: Save the iPhone preview frames
-        if: always() && (steps.preview.outcome == 'success' || steps.preview.outcome == 'failure')
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: WinterPass-Simulator
-          path: ${{ runner.temp }}/preview/view-*.jpg
-          retention-days: 7
-          if-no-files-found: warn
